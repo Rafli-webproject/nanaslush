@@ -3,6 +3,10 @@ import 'package:provider/provider.dart';
 import '../auth/auth_provider.dart';
 import '../auth/login_screen.dart';
 import '../../services/api_service.dart';
+import 'address_screen.dart';       // Import halaman baru
+import 'order_history_screen.dart'; // Import halaman riwayat
+import 'help_center_screen.dart';   // Import pusat bantuan
+import 'about_screen.dart';         // Import tentang aplikasi
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -50,29 +54,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       decoration: const InputDecoration(labelText: 'Password Baru (Opsional)', prefixIcon: Icon(Icons.lock)),
                     ),
                     const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: isLoading ? null : () async {
-                        if (formKey.currentState!.validate()) {
-                          setModalState(() => isLoading = true);
-                          try {
-                            await _apiService.updateProfile(
-                              name: nameController.text,
-                              password: passwordController.text,
-                            );
-                            await authProvider.updateUserData(nameController.text);
-                            
-                            // MENGGUNAKAN ctx UNTUK MENGHINDARI ERROR CONTEXT
-                            if (ctx.mounted) {
-                              Navigator.pop(ctx); // Tutup modal
-                              ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Profil berhasil diperbarui!'), backgroundColor: Colors.green));
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: isLoading ? null : () async {
+                          if (formKey.currentState!.validate()) {
+                            setModalState(() => isLoading = true);
+                            try {
+                              await _apiService.updateProfile(
+                                name: nameController.text,
+                                password: passwordController.text,
+                              );
+                              await authProvider.updateUserData(nameController.text);
+                              
+                              if (ctx.mounted) {
+                                Navigator.pop(ctx); 
+                                ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Profil berhasil diperbarui!'), backgroundColor: Colors.green));
+                              }
+                            } catch (e) {
+                              setModalState(() => isLoading = false);
+                              if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Gagal memperbarui profil'), backgroundColor: Colors.red));
                             }
-                          } catch (e) {
-                            setModalState(() => isLoading = false);
-                            if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Gagal memperbarui profil'), backgroundColor: Colors.red));
                           }
-                        }
-                      },
-                      child: isLoading ? const CircularProgressIndicator(color: Colors.white) : const Text('Simpan Perubahan'),
+                        },
+                        child: isLoading ? const CircularProgressIndicator(color: Colors.white) : const Text('Simpan Perubahan'),
+                      ),
                     ),
                     const SizedBox(height: 24),
                   ],
@@ -142,22 +148,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.all(24.0),
               child: Column(
                 children: [
-                  _buildMenuItem(Icons.location_on, 'Alamat Pengiriman', () {}),
-                  _buildMenuItem(Icons.history, 'Riwayat Transaksi', () {}),
-                  _buildMenuItem(Icons.help_outline, 'Pusat Bantuan', () {}),
-                  _buildMenuItem(Icons.info_outline, 'Tentang Aplikasi', () {}),
+                  _buildMenuItem(Icons.location_on, 'Alamat Pengiriman', () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressScreen()));
+                  }),
+                  _buildMenuItem(Icons.history, 'Riwayat Transaksi', () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const OrderHistoryScreen()));
+                  }),
+                  _buildMenuItem(Icons.help_outline, 'Pusat Bantuan', () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpCenterScreen()));
+                  }),
+                  _buildMenuItem(Icons.info_outline, 'Tentang Aplikasi', () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()));
+                  }),
                   const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      authProvider.logout();
-                      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
-                    },
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Keluar Akun'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red.shade50,
-                      foregroundColor: Colors.red,
-                      side: BorderSide(color: Colors.red.shade200),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        authProvider.logout();
+                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+                      },
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Keluar Akun'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red.shade50,
+                        foregroundColor: Colors.red,
+                        side: BorderSide(color: Colors.red.shade200),
+                      ),
                     ),
                   ),
                 ],
