@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../services/api_service.dart';
 import 'checkout_screen.dart'; 
 import 'order_history_screen.dart';
 import 'product_detail_screen.dart'; 
+import 'cart_provider.dart'; // Import Cart
+import 'cart_screen.dart';   // Import Halaman Keranjang
 
 class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
@@ -62,6 +65,9 @@ class _MenuScreenState extends State<MenuScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Mengawasi jumlah item di keranjang
+    final cartProvider = context.watch<CartProvider>();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Menu Nana Slush'),
@@ -70,6 +76,34 @@ class _MenuScreenState extends State<MenuScreen> {
             icon: const Icon(Icons.history),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OrderHistoryScreen())),
           ),
+          // TOMBOL KERANJANG DENGAN BADGE
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.shopping_cart_outlined),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen())),
+              ),
+              if (cartProvider.totalItems > 0)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    child: Text(
+                      '${cartProvider.totalItems}',
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+            ],
+          )
         ],
       ),
       body: Column(
@@ -99,14 +133,13 @@ class _MenuScreenState extends State<MenuScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              childAspectRatio: 0.72, 
+                              childAspectRatio: 0.7, 
                               crossAxisSpacing: 16,
                               mainAxisSpacing: 16,
                             ),
                             itemCount: _filteredProducts.length,
                             itemBuilder: (context, index) {
                               final product = _filteredProducts[index];
-                              // Konversi aman untuk stock
                               final int stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
                               final isOutOfStock = stock <= 0;
 
@@ -141,18 +174,47 @@ class _MenuScreenState extends State<MenuScreen> {
                                             Text(product['name']?.toString() ?? 'Nama Produk', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
                                             const SizedBox(height: 4),
                                             Text(_formatPrice(product['price']), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
-                                            Text('Stok: $stock', style: const TextStyle(fontSize: 11, color: Colors.grey)),
                                             const SizedBox(height: 8),
-                                            SizedBox(
-                                              width: double.infinity,
-                                              height: 32,
-                                              child: ElevatedButton(
-                                                onPressed: isOutOfStock ? null : () {
-                                                  Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(product: product)));
-                                                },
-                                                style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, textStyle: const TextStyle(fontSize: 12)),
-                                                child: Text(isOutOfStock ? 'Habis' : 'Pesan'),
-                                              ),
+                                            
+                                            // ROW UNTUK TOMBOL PESAN & KERANJANG
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: SizedBox(
+                                                    height: 32,
+                                                    child: ElevatedButton(
+                                                      onPressed: isOutOfStock ? null : () {
+                                                        Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(product: product)));
+                                                      },
+                                                      style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, textStyle: const TextStyle(fontSize: 11)),
+                                                      child: Text(isOutOfStock ? 'Habis' : 'Pesan'),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                // TOMBOL TAMBAH KE KERANJANG
+                                                SizedBox(
+                                                  height: 32,
+                                                  width: 32,
+                                                  child: ElevatedButton(
+                                                    onPressed: isOutOfStock ? null : () {
+                                                      context.read<CartProvider>().addToCart(product);
+                                                      ScaffoldMessenger.of(context).showSnackBar(
+                                                        SnackBar(
+                                                          content: Text('${product['name']} masuk keranjang!'),
+                                                          duration: const Duration(seconds: 1),
+                                                          backgroundColor: Colors.green,
+                                                        )
+                                                      );
+                                                    },
+                                                    style: ElevatedButton.styleFrom(
+                                                      padding: EdgeInsets.zero,
+                                                      backgroundColor: Colors.orange, // Warna beda untuk tambah ke keranjang
+                                                    ),
+                                                    child: const Icon(Icons.add_shopping_cart, size: 16, color: Colors.white),
+                                                  ),
+                                                )
+                                              ],
                                             )
                                           ],
                                         ),
