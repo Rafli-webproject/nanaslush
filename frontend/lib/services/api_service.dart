@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
-  // Gunakan 10.0.2.2 jika pakai Emulator Android, atau localhost jika pakai Web/Windows
   static const String baseUrl = 'http://10.0.2.2:3000/api'; 
   
   final Dio _dio = Dio(BaseOptions(baseUrl: baseUrl));
@@ -21,23 +20,16 @@ class ApiService {
   }
 
   // ==========================================
-  // --- FITUR AUTHENTICATION ---
+  // --- FITUR AUTHENTICATION & USER ---
   // ==========================================
   Future<Response> register(String name, String email, String password, String role) async {
-    return await _dio.post('/auth/register', data: {
-      'name': name, 'email': email, 'password': password, 'role': role,
-    });
+    return await _dio.post('/auth/register', data: {'name': name, 'email': email, 'password': password, 'role': role});
   }
 
   Future<Response> login(String email, String password) async {
-    return await _dio.post('/auth/login', data: {
-      'email': email, 'password': password,
-    });
+    return await _dio.post('/auth/login', data: {'email': email, 'password': password});
   }
 
-  // ==========================================
-  // --- FITUR USER / PROFIL ---
-  // ==========================================
   Future<Response> updateProfile({required String name, String? password}) async {
     return await _dio.put('/users/profile', data: {
       'name': name,
@@ -46,18 +38,14 @@ class ApiService {
   }
 
   // ==========================================
-  // --- FITUR PRODUK (PUBLIC & ADMIN) ---
+  // --- FITUR PRODUK ---
   // ==========================================
   Future<Response> getProducts() async {
     return await _dio.get('/products');
   }
 
   Future<Response> createProduct({
-    required String name,
-    required String description,
-    required String price,
-    required String stock,
-    required String imagePath,
+    required String name, required String description, required String price, required String stock, required String imagePath,
   }) async {
     FormData formData = FormData.fromMap({
       'name': name, 'description': description, 'price': price, 'stock': stock,
@@ -67,12 +55,7 @@ class ApiService {
   }
 
   Future<Response> updateProduct({
-    required int id,
-    required String name,
-    required String description,
-    required String price,
-    required String stock,
-    String? imagePath,
+    required int id, required String name, required String description, required String price, required String stock, String? imagePath,
   }) async {
     FormData formData = FormData.fromMap({
       'name': name, 'description': description, 'price': price, 'stock': stock,
@@ -86,19 +69,12 @@ class ApiService {
   }
 
   // ==========================================
-  // --- FITUR PESANAN (CUSTOMER & ADMIN) ---
+  // --- FITUR PESANAN ---
   // ==========================================
   Future<Response> createOrder({
-    required int productId, 
-    required int quantity, 
-    required String notes, 
-    required String paymentProofPath,
-    required String deliveryMethod, 
-    required String paymentMethod, 
-    required String customerPhone,
-    String? address, 
-    String? voucherCode, 
-    String? discountAmount
+    required int productId, required int quantity, required String notes, required String paymentProofPath,
+    required String deliveryMethod, required String paymentMethod, required String customerPhone,
+    String? address, String? voucherCode, String? discountAmount
   }) async {
     FormData formData = FormData.fromMap({
       'productId': productId.toString(), 
@@ -107,13 +83,10 @@ class ApiService {
       'deliveryMethod': deliveryMethod,
       'paymentMethod': paymentMethod,
       'customerPhone': customerPhone,
-      
       if (address != null && address.isNotEmpty) 'address': address,
       if (paymentProofPath.isNotEmpty) 'paymentProof': await MultipartFile.fromFile(paymentProofPath, filename: 'bukti.jpg'),
-      
-      // Menggunakan null-aware marker (?) untuk menghindari warning
       'voucherCode': ?voucherCode, 
-      'discountAmount': ?discountAmount,
+      'discountAmount': ?discountAmount, 
     });
     return await _dio.post('/orders', data: formData);
   }
@@ -135,5 +108,10 @@ class ApiService {
 
   Future<Response> getAdminStats() async {
     return await _dio.get('/stats');
+  }
+  
+  // FUNGSI BARU UNTUK GRAFIK
+  Future<Response> getChartData() async {
+    return await _dio.get('/stats/chart');
   }
 }

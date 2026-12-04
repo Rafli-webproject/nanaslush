@@ -25,6 +25,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int _pendingOrders = 0;
   int _totalProducts = 0;
 
+  // State Grafik
+  List<FlSpot> _chartSpots = [];
+
   @override
   void initState() {
     super.initState();
@@ -34,11 +37,24 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Future<void> _fetchDashboardData() async {
     setState(() => _isLoading = true);
     try {
-      // Hanya memanggil API Produk dan API Statistik (OrderRes dihapus)
       final productRes = await _apiService.getProducts();
       final statsRes = await _apiService.getAdminStats();
+      final chartRes = await _apiService.getChartData();
 
       final stats = statsRes.data['data'];
+      final chartData = chartRes.data['data'] as List<dynamic>;
+
+      // Proses data grafik dari API menjadi FlSpot
+      List<FlSpot> spots = [];
+      for (int i = 0; i < chartData.length; i++) {
+        final total = double.tryParse(chartData[i]['total']?.toString() ?? '0') ?? 0.0;
+        spots.add(FlSpot(i.toDouble(), total));
+      }
+
+      // Jika belum ada transaksi, buat 1 titik 0 agar grafik tidak error
+      if (spots.isEmpty) {
+        spots.add(const FlSpot(0, 0));
+      }
 
       setState(() {
         _products = productRes.data['data'];
@@ -48,7 +64,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
         _totalOrders = stats['totalOrders'];
         _pendingOrders = stats['pendingOrders'];
         _totalProducts = stats['totalProducts'];
-
+        
+        _chartSpots = spots;
         _isLoading = false;
       });
     } catch (e) {
@@ -82,12 +99,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   String _formatPrice(dynamic price) {
-    final double parsedPrice = double.parse(price.toString());
+    final double parsedPrice = double.tryParse(price?.toString() ?? '0') ?? 0.0;
     return NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(parsedPrice);
   }
 
   @override
   Widget build(BuildContext context) {
+    // Mencari nilai maksimal Y untuk skala grafik
+    double maxY = 10000;
+    if (_chartSpots.isNotEmpty) {
+      final maxSpot = _chartSpots.reduce((a, b) => a.y > b.y ? a : b);
+      maxY = maxSpot.y > 0 ? maxSpot.y * 1.2 : 10000;
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Super Admin Dashboard'),
@@ -135,8 +159,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     ),
                     const SizedBox(height: 24),
 
-                    // --- BAGIAN 2: GRAFIK PENDAPATAN (SIMULASI) ---
-                    const Text('Grafik Penjualan (Simulasi)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    // --- BAGIAN 2: GRAFIK PENDAPATAN (DINAMIS) ---
+                    const Text('Grafik Pendapatan (7 Hari Terakhir)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     Container(
                       height: 200,
@@ -148,18 +172,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       ),
                       child: LineChart(
                         LineChartData(
+                          minY: 0,
+                          maxY: maxY,
                           gridData: const FlGridData(show: false),
                           titlesData: const FlTitlesData(show: false),
                           borderData: FlBorderData(show: false),
                           lineBarsData: [
                             LineChartBarData(
-                              spots: const [
-                                FlSpot(0, 3), FlSpot(1, 1), FlSpot(2, 4), FlSpot(3, 2), FlSpot(4, 5), FlSpot(5, 3), FlSpot(6, 6),
-                              ],
+                              spots: _chartSpots,
                               isCurved: true,
                               color: Colors.teal,
                               barWidth: 4,
-                              dotData: const FlDotData(show: false),
+                              dotData: const FlDotData(show: true),
                               belowBarData: BarAreaData(show: true, color: Colors.teal.withValues(alpha: 0.2)),
                             ),
                           ],
@@ -226,7 +250,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  // Widget pembantu untuk Card Statistik
   Widget _buildStatCard(String title, String value, Color color, IconData icon) {
     return Container(
       padding: const EdgeInsets.all(16),

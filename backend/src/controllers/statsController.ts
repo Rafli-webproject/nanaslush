@@ -40,3 +40,24 @@ export const getAdminStats = async (req: Request, res: Response): Promise<void> 
     res.status(500).json({ success: false, message: 'Gagal mengambil statistik', error: error.message });
   }
 };
+
+export const getChartData = async (req: Request, res: Response): Promise<void> => {
+  try {
+    // Mengambil total pendapatan 7 hari terakhir (hanya yang statusnya 'completed')
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const chartData = await db.select({
+      date: sql<string>`DATE(${orders.createdAt})`,
+      total: sql<string>`SUM(${orders.totalPrice})`
+    })
+    .from(orders)
+    .where(and(eq(orders.status, 'completed'), gte(orders.createdAt, sevenDaysAgo)))
+    .groupBy(sql`DATE(${orders.createdAt})`)
+    .orderBy(sql`DATE(${orders.createdAt}) ASC`);
+
+    res.status(200).json({ success: true, data: chartData });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: 'Gagal mengambil data grafik', error: error.message });
+  }
+};
