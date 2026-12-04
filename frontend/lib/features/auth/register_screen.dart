@@ -14,25 +14,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  String _selectedRole = 'customer'; // Default role
 
   void _submit() async {
     if (_formKey.currentState!.validate()) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      
+      // ROLE DI-HARDCODE MENJADI 'customer' DARI APLIKASI
       final error = await authProvider.register(
         _nameController.text,
         _emailController.text,
         _passwordController.text,
-        _selectedRole,
+        'customer', // <--- Dipaksa menjadi customer
       );
 
       if (error == null) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Registrasi Berhasil! Silakan Login.'),
-              backgroundColor: Colors.green,
-            ),
+            const SnackBar(content: Text('Registrasi Berhasil! Silakan Login.'), backgroundColor: Colors.green),
           );
           Navigator.pop(context); // Kembali ke halaman login
         }
@@ -93,25 +91,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     obscureText: true,
                     decoration: const InputDecoration(hintText: 'Password', prefixIcon: Icon(Icons.lock_outline)),
                     validator: (value) => value!.length < 6 ? 'Password minimal 6 karakter' : null,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Dropdown Role
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedRole,
-                    decoration: const InputDecoration(
-                      hintText: 'Pilih Role',
-                      prefixIcon: Icon(Icons.badge_outlined),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: 'customer', child: Text('Customer (Pembeli)')),
-                      DropdownMenuItem(value: 'admin', child: Text('Admin (Pengelola)')),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedRole = value!;
-                      });
-                    },
                   ),
                   const SizedBox(height: 24),
 
