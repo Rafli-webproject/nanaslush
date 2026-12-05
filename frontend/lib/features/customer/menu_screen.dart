@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import '../../services/api_service.dart';
+import '../../core/utils/format_currency.dart'; // Import Format Currency
 import 'checkout_screen.dart'; 
 import 'order_history_screen.dart';
 import 'product_detail_screen.dart'; 
@@ -51,16 +51,6 @@ class _MenuScreenState extends State<MenuScreen> {
         return name.contains(query.toLowerCase());
       }).toList();
     });
-  }
-
-  String _formatPrice(dynamic price) {
-    try {
-      final double parsedPrice = double.tryParse(price?.toString() ?? '0') ?? 0.0;
-      return NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(parsedPrice);
-    } catch (e) {
-      final double parsedPrice = double.tryParse(price?.toString() ?? '0') ?? 0.0;
-      return 'Rp ${parsedPrice.toStringAsFixed(0)}';
-    }
   }
 
   // --- FUNGSI POP-UP PILIH JUMLAH SEBELUM MASUK KERANJANG ---
@@ -116,7 +106,6 @@ class _MenuScreenState extends State<MenuScreen> {
                           Text('$selectedQty', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                           IconButton(
                             icon: const Icon(Icons.add_circle_outline, color: Colors.green),
-                            // Tombol plus mati jika sudah mencapai max stock
                             onPressed: selectedQty < maxStock ? () => setModalState(() => selectedQty++) : null,
                           ),
                         ],
@@ -217,7 +206,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              childAspectRatio: 0.68, // Sedikit disesuaikan agar muat teks stok
+                              childAspectRatio: 0.68,
                               crossAxisSpacing: 16,
                               mainAxisSpacing: 16,
                             ),
@@ -257,9 +246,9 @@ class _MenuScreenState extends State<MenuScreen> {
                                           children: [
                                             Text(product['name']?.toString() ?? 'Nama Produk', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
                                             const SizedBox(height: 4),
-                                            Text(_formatPrice(product['price']), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
+                                            // MENGGUNAKAN FORMAT CURRENCY
+                                            Text(FormatCurrency.formatRupiah(product['price']), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
                                             
-                                            // MENAMPILKAN STOK DI CARD
                                             Text('Stok: $stock', style: const TextStyle(fontSize: 11, color: Colors.grey)),
                                             const SizedBox(height: 8),
                                             
@@ -279,7 +268,6 @@ class _MenuScreenState extends State<MenuScreen> {
                                                 ),
                                                 const SizedBox(width: 4),
                                                 
-                                                // TOMBOL BUKA POP-UP KERANJANG
                                                 SizedBox(
                                                   height: 32,
                                                   width: 32,

@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/api_service.dart';
+import '../../core/utils/format_currency.dart'; // Import Format Currency
 
 class CheckoutScreen extends StatefulWidget {
   final Map<String, dynamic> product;
@@ -40,17 +42,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } catch (e) {
       debugPrint("Gagal inisialisasi ImagePicker: $e");
     }
+    _loadSavedAddress(); 
   }
 
-  String _formatPrice(dynamic price) {
-    final double parsedPrice = double.tryParse(price?.toString() ?? '0') ?? 0.0;
-    final String priceStr = parsedPrice.toStringAsFixed(0);
-    final buffer = StringBuffer();
-    for (int i = 0; i < priceStr.length; i++) {
-      if ((priceStr.length - i) % 3 == 0 && i != 0) buffer.write('.');
-      buffer.write(priceStr[i]);
+  Future<void> _loadSavedAddress() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedAddress = prefs.getString('user_address');
+    if (savedAddress != null && savedAddress.isNotEmpty) {
+      if (mounted) {
+        setState(() {
+          _addressController.text = savedAddress;
+        });
+      }
     }
-    return 'Rp $buffer';
   }
 
   Future<void> _pickImage() async {
@@ -138,7 +142,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // --- INFO PRODUK (DIPERBARUI) ---
+              // Info Produk
               Card(
                 clipBehavior: Clip.antiAlias,
                 child: Padding(
@@ -146,45 +150,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Gambar Produk
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: widget.product['imageUrl'] != null
-                            ? Image.network(
-                                widget.product['imageUrl'],
-                                width: 90,
-                                height: 90,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => 
-                                    const Icon(Icons.local_drink, size: 90, color: Colors.blue),
-                              )
+                            ? Image.network(widget.product['imageUrl'], width: 90, height: 90, fit: BoxFit.cover, errorBuilder: (c, e, s) => const Icon(Icons.local_drink, size: 90, color: Colors.blue))
                             : const Icon(Icons.local_drink, size: 90, color: Colors.blue),
                       ),
                       const SizedBox(width: 16),
-                      
-                      // Detail Teks Produk
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              widget.product['name']?.toString() ?? 'Nama Produk', 
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)
-                            ),
+                            Text(widget.product['name']?.toString() ?? 'Nama Produk', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                             const SizedBox(height: 4),
-                            Text(
-                              _formatPrice(widget.product['price']), 
-                              style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w600, fontSize: 16)
-                            ),
+                            Text(FormatCurrency.formatRupiah(widget.product['price']), style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w600, fontSize: 16)),
                             const SizedBox(height: 8),
-                            
-                            // Deskripsi Produk
-                            Text(
-                              widget.product['description']?.toString() ?? 'Tidak ada deskripsi untuk produk ini.', 
-                              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            Text(widget.product['description']?.toString() ?? 'Tidak ada deskripsi untuk produk ini.', style: TextStyle(color: Colors.grey.shade600, fontSize: 13), maxLines: 3, overflow: TextOverflow.ellipsis),
                           ],
                         ),
                       ),
@@ -334,7 +315,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Subtotal:', style: TextStyle(fontSize: 14)),
-                  Text(_formatPrice(basePrice), style: const TextStyle(fontSize: 14)),
+                  Text(FormatCurrency.formatRupiah(basePrice), style: const TextStyle(fontSize: 14)),
                 ],
               ),
               if (_discountPercent > 0) ...[
@@ -343,7 +324,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Diskon ($_discountPercent%):', style: const TextStyle(fontSize: 14, color: Colors.green)),
-                    Text('- ${_formatPrice(discountAmount)}', style: const TextStyle(fontSize: 14, color: Colors.green)),
+                    Text('- ${FormatCurrency.formatRupiah(discountAmount)}', style: const TextStyle(fontSize: 14, color: Colors.green)),
                   ],
                 ),
               ],
@@ -352,7 +333,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Total Harga:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  Text(_formatPrice(finalPrice), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
+                  Text(FormatCurrency.formatRupiah(finalPrice), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
                 ],
               ),
               const SizedBox(height: 32),
