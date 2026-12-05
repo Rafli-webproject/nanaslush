@@ -12,7 +12,6 @@ const registerSchema = z.object({
   name: z.string().min(3, 'Nama minimal 3 karakter'),
   email: z.string().email('Format email tidak valid'),
   password: z.string().min(6, 'Password minimal 6 karakter'),
-  role: z.enum(['admin', 'customer']).optional(),
 });
 
 const loginSchema = z.object({
@@ -35,11 +34,12 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     const hashedPassword = await bcrypt.hash(validatedData.password, 10);
 
     // Simpan ke database
+    // 2. Di dalam fungsi register, paksa role menjadi 'customer'
     const newUser = await db.insert(users).values({
       name: validatedData.name,
       email: validatedData.email,
       password: hashedPassword,
-      role: validatedData.role || 'customer', // Default customer
+      role: 'customer', // <--- DIPAKSA CUSTOMER
     });
 
     res.status(201).json({ success: true, message: 'Registrasi berhasil', data: { id: newUser[0].insertId } });
