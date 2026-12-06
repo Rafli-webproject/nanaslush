@@ -1,8 +1,20 @@
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class ApiService {
-  static const String baseUrl = 'http://10.0.2.2:3000/api'; 
+  // --- KONFIGURASI IP ---
+  // IP Wi-Fi rumah Anda (192.168.1.2) untuk HP Fisik & Web
+  static const String _phoneIp = '192.168.1.2'; 
+
+  static String get baseUrl {
+    if (kIsWeb) {
+      return 'http://localhost:3000/api'; // Untuk Web Chrome
+    } else {
+      // Untuk HP Fisik (pastikan 1 Wi-Fi dengan laptop)
+      return 'http://$_phoneIp:3000/api'; 
+    }
+  }
   
   final Dio _dio = Dio(BaseOptions(baseUrl: baseUrl));
 
@@ -19,17 +31,15 @@ class ApiService {
     ));
   }
 
-  // ==========================================
-  // --- FITUR AUTHENTICATION & USER ---
-  // ==========================================
+  // AUTH
   Future<Response> register(String name, String email, String password, String role) async {
     return await _dio.post('/auth/register', data: {'name': name, 'email': email, 'password': password, 'role': role});
   }
-
   Future<Response> login(String email, String password) async {
     return await _dio.post('/auth/login', data: {'email': email, 'password': password});
   }
 
+  // USER
   Future<Response> updateProfile({required String name, String? password}) async {
     return await _dio.put('/users/profile', data: {
       'name': name,
@@ -37,81 +47,44 @@ class ApiService {
     });
   }
 
-  // ==========================================
-  // --- FITUR PRODUK ---
-  // ==========================================
-  Future<Response> getProducts() async {
-    return await _dio.get('/products');
-  }
-
-  Future<Response> createProduct({
-    required String name, required String description, required String price, required String stock, required String imagePath,
-  }) async {
+  // PRODUCTS
+  Future<Response> getProducts() async => await _dio.get('/products');
+  Future<Response> createProduct({required String name, required String description, required String price, required String stock, required String imagePath}) async {
     FormData formData = FormData.fromMap({
       'name': name, 'description': description, 'price': price, 'stock': stock,
       'image': await MultipartFile.fromFile(imagePath, filename: 'product.jpg'),
     });
     return await _dio.post('/products', data: formData);
   }
-
-  Future<Response> updateProduct({
-    required int id, required String name, required String description, required String price, required String stock, String? imagePath,
-  }) async {
+  Future<Response> updateProduct({required int id, required String name, required String description, required String price, required String stock, String? imagePath}) async {
     FormData formData = FormData.fromMap({
       'name': name, 'description': description, 'price': price, 'stock': stock,
       if (imagePath != null) 'image': await MultipartFile.fromFile(imagePath, filename: 'product.jpg'),
     });
     return await _dio.put('/products/$id', data: formData);
   }
+  Future<Response> deleteProduct(int id) async => await _dio.delete('/products/$id');
 
-  Future<Response> deleteProduct(int id) async {
-    return await _dio.delete('/products/$id');
-  }
-
-  // ==========================================
-  // --- FITUR PESANAN ---
-  // ==========================================
+  // ORDERS
   Future<Response> createOrder({
     required int productId, required int quantity, required String notes, required String paymentProofPath,
     required String deliveryMethod, required String paymentMethod, required String customerPhone,
     String? address, String? voucherCode, String? discountAmount
   }) async {
     FormData formData = FormData.fromMap({
-      'productId': productId.toString(), 
-      'quantity': quantity.toString(), 
-      'notes': notes,
-      'deliveryMethod': deliveryMethod,
-      'paymentMethod': paymentMethod,
-      'customerPhone': customerPhone,
+      'productId': productId.toString(), 'quantity': quantity.toString(), 'notes': notes,
+      'deliveryMethod': deliveryMethod, 'paymentMethod': paymentMethod, 'customerPhone': customerPhone,
       if (address != null && address.isNotEmpty) 'address': address,
       if (paymentProofPath.isNotEmpty) 'paymentProof': await MultipartFile.fromFile(paymentProofPath, filename: 'bukti.jpg'),
-      'voucherCode': ?voucherCode, 
-      'discountAmount': ?discountAmount, 
+      'voucherCode': ?voucherCode,
+      'discountAmount': ?discountAmount,
     });
     return await _dio.post('/orders', data: formData);
   }
+  Future<Response> getOrders() async => await _dio.get('/orders');
+  Future<Response> updateOrderStatus(int id, String status) async => await _dio.put('/orders/$id/status', data: {'status': status});
 
-  Future<Response> getOrders() async {
-    return await _dio.get('/orders');
-  }
-
-  Future<Response> updateOrderStatus(int id, String status) async {
-    return await _dio.put('/orders/$id/status', data: {'status': status});
-  }
-
-  // ==========================================
-  // --- FITUR VOUCHER & STATISTIK ---
-  // ==========================================
-  Future<Response> checkVoucher(String code) async {
-    return await _dio.get('/vouchers/$code');
-  }
-
-  Future<Response> getAdminStats() async {
-    return await _dio.get('/stats');
-  }
-  
-  // FUNGSI BARU UNTUK GRAFIK
-  Future<Response> getChartData() async {
-    return await _dio.get('/stats/chart');
-  }
+  // VOUCHER & STATS
+  Future<Response> checkVoucher(String code) async => await _dio.get('/vouchers/$code');
+  Future<Response> getAdminStats() async => await _dio.get('/stats');
 }

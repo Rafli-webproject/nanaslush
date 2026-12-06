@@ -4,9 +4,9 @@ import cors from 'cors';
 import authRoutes from './routes/authRoutes';
 import productRoutes from './routes/productRoutes';
 import orderRoutes from './routes/orderRoutes';
+import voucherRoutes from './routes/voucherRoutes';
 import statsRoutes from './routes/statsRoutes';
 import userRoutes from './routes/userRoutes';
-import voucherRoutes from './routes/voucherRoutes';
 
 dotenv.config();
 
@@ -22,14 +22,16 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/vouchers', voucherRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/users', userRoutes);
-app.use('/api/vouchers', voucherRoutes);
 
 app.get('/', (req, res) => {
   res.status(200).json({ message: 'API Nana Slush Berjalan' });
 });
 
-app.listen(PORT, () => {
+// Tambahkan '0.0.0.0' agar bisa diakses dari HP Fisik di jaringan Wi-Fi yang sama
+app.listen(Number(PORT), '0.0.0.0', () => {
   console.log(`Server berjalan di http://localhost:${PORT}`);
+  console.log(`Akses dari HP Fisik: http://192.168.1.2:${PORT}`);
 });

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../services/api_service.dart';
 import '../auth/login_screen.dart';
@@ -25,9 +24,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int _pendingOrders = 0;
   int _totalProducts = 0;
 
-  // State Grafik
-  List<FlSpot> _chartSpots = [];
-
   @override
   void initState() {
     super.initState();
@@ -39,33 +35,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
     try {
       final productRes = await _apiService.getProducts();
       final statsRes = await _apiService.getAdminStats();
-      final chartRes = await _apiService.getChartData();
 
       final stats = statsRes.data['data'];
-      final chartData = chartRes.data['data'] as List<dynamic>;
-
-      // Proses data grafik dari API menjadi FlSpot
-      List<FlSpot> spots = [];
-      for (int i = 0; i < chartData.length; i++) {
-        final total = double.tryParse(chartData[i]['total']?.toString() ?? '0') ?? 0.0;
-        spots.add(FlSpot(i.toDouble(), total));
-      }
-
-      // Jika belum ada transaksi, buat 1 titik 0 agar grafik tidak error
-      if (spots.isEmpty) {
-        spots.add(const FlSpot(0, 0));
-      }
 
       setState(() {
         _products = productRes.data['data'];
         
-        _totalRevenue = double.parse(stats['totalRevenue'].toString());
-        _todayRevenue = double.parse(stats['todayRevenue'].toString());
-        _totalOrders = stats['totalOrders'];
-        _pendingOrders = stats['pendingOrders'];
-        _totalProducts = stats['totalProducts'];
-        
-        _chartSpots = spots;
+        _totalRevenue = double.tryParse(stats['totalRevenue'].toString()) ?? 0;
+        _todayRevenue = double.tryParse(stats['todayRevenue'].toString()) ?? 0;
+        _totalOrders = stats['totalOrders'] ?? 0;
+        _pendingOrders = stats['pendingOrders'] ?? 0;
+        _totalProducts = stats['totalProducts'] ?? 0;
+
         _isLoading = false;
       });
     } catch (e) {
@@ -98,20 +79,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
+  // FORMAT HARGA MANUAL (Anti-Crash)
   String _formatPrice(dynamic price) {
-    final double parsedPrice = double.tryParse(price?.toString() ?? '0') ?? 0.0;
-    return NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(parsedPrice);
+    final double parsedPrice = double.tryParse(price.toString()) ?? 0.0;
+    final String priceStr = parsedPrice.toStringAsFixed(0);
+    final buffer = StringBuffer();
+    for (int i = 0; i < priceStr.length; i++) {
+      if ((priceStr.length - i) % 3 == 0 && i != 0) buffer.write('.');
+      buffer.write(priceStr[i]);
+    }
+    return 'Rp $buffer';
   }
 
   @override
   Widget build(BuildContext context) {
-    // Mencari nilai maksimal Y untuk skala grafik
-    double maxY = 10000;
-    if (_chartSpots.isNotEmpty) {
-      final maxSpot = _chartSpots.reduce((a, b) => a.y > b.y ? a : b);
-      maxY = maxSpot.y > 0 ? maxSpot.y * 1.2 : 10000;
-    }
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Super Admin Dashboard'),
@@ -140,7 +121,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // --- BAGIAN 1: RINGKASAN STATISTIK ---
+                    // BAGIAN 1: RINGKASAN STATISTIK
                     const Text('Ringkasan Bisnis', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     GridView.count(
@@ -159,8 +140,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     ),
                     const SizedBox(height: 24),
 
-                    // --- BAGIAN 2: GRAFIK PENDAPATAN (DINAMIS) ---
-                    const Text('Grafik Pendapatan (7 Hari Terakhir)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    // BAGIAN 2: GRAFIK PENDAPATAN (SIMULASI)
+                    const Text('Grafik Penjualan (Simulasi)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     Container(
                       height: 200,
@@ -172,18 +153,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       ),
                       child: LineChart(
                         LineChartData(
-                          minY: 0,
-                          maxY: maxY,
                           gridData: const FlGridData(show: false),
                           titlesData: const FlTitlesData(show: false),
                           borderData: FlBorderData(show: false),
                           lineBarsData: [
                             LineChartBarData(
-                              spots: _chartSpots,
+                              spots: const [
+                                FlSpot(0, 3), FlSpot(1, 1), FlSpot(2, 4), FlSpot(3, 2), FlSpot(4, 5), FlSpot(5, 3), FlSpot(6, 6),
+                              ],
                               isCurved: true,
                               color: Colors.teal,
                               barWidth: 4,
-                              dotData: const FlDotData(show: true),
+                              dotData: const FlDotData(show: false),
                               belowBarData: BarAreaData(show: true, color: Colors.teal.withValues(alpha: 0.2)),
                             ),
                           ],
@@ -192,7 +173,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     ),
                     const SizedBox(height: 24),
 
-                    // --- BAGIAN 3: MANAJEMEN PRODUK ---
+                    // BAGIAN 3: MANAJEMEN PRODUK
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -211,9 +192,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           margin: const EdgeInsets.only(bottom: 12),
                           child: ListTile(
                             leading: product['imageUrl'] != null
-                                ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(product['imageUrl'], width: 50, height: 50, fit: BoxFit.cover))
+                                ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(product['imageUrl'], width: 50, height: 50, fit: BoxFit.cover, errorBuilder: (c, e, s) => const Icon(Icons.broken_image, size: 50)))
                                 : const Icon(Icons.local_drink, size: 50),
-                            title: Text(product['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
+                            title: Text(product['name']?.toString() ?? 'Nama Produk', style: const TextStyle(fontWeight: FontWeight.bold)),
                             subtitle: Text('${_formatPrice(product['price'])} | Stok: ${product['stock']}'),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
