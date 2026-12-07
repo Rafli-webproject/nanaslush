@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import '../../services/api_service.dart';
-import '../../core/utils/format_currency.dart'; // Import Format Currency
+import '../auth/auth_provider.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final Map<String, dynamic> product;
@@ -33,6 +33,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   String _deliveryMethod = 'delivery'; 
   String _paymentMethod = 'transfer'; 
+  
+  // State untuk Bank & E-Wallet
+  String _selectedChannel = 'BCA'; 
+  final List<String> _paymentChannels = [
+    'BCA', 'Mandiri', 'BNI', 'BRI', 'BSI', // Bank
+    'GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja' // E-Wallet
+  ];
 
   @override
   void initState() {
@@ -42,19 +49,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } catch (e) {
       debugPrint("Gagal inisialisasi ImagePicker: $e");
     }
-    _loadSavedAddress(); 
+    
+    // AUTO-FILL ALAMAT DARI PROFIL
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      if (authProvider.address != null && authProvider.address!.isNotEmpty) {
+        _addressController.text = authProvider.address!;
+      }
+    });
   }
 
-  Future<void> _loadSavedAddress() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedAddress = prefs.getString('user_address');
-    if (savedAddress != null && savedAddress.isNotEmpty) {
-      if (mounted) {
-        setState(() {
-          _addressController.text = savedAddress;
-        });
-      }
+  String _formatPrice(dynamic price) {
+    final double parsedPrice = double.tryParse(price?.toString() ?? '0') ?? 0.0;
+    final String priceStr = parsedPrice.toStringAsFixed(0);
+    final buffer = StringBuffer();
+    for (int i = 0; i < priceStr.length; i++) {
+      if ((priceStr.length - i) % 3 == 0 && i != 0) buffer.write('.');
+      buffer.write(priceStr[i]);
     }
+    return 'Rp $buffer';
   }
 
   Future<void> _pickImage() async {
@@ -93,7 +106,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _submitOrder() async {
     if (_formKey.currentState!.validate()) {
       if (_paymentMethod == 'transfer' && _imageFile == null) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Harap unggah bukti pembayaran transfer!'), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Harap unggah bukti pembayaran!'), backgroundColor: Colors.red));
         return;
       }
 
@@ -144,28 +157,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             children: [
               // Info Produk
               Card(
-                clipBehavior: Clip.antiAlias,
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: widget.product['imageUrl'] != null
-                            ? Image.network(widget.product['imageUrl'], width: 90, height: 90, fit: BoxFit.cover, errorBuilder: (c, e, s) => const Icon(Icons.local_drink, size: 90, color: Colors.blue))
-                            : const Icon(Icons.local_drink, size: 90, color: Colors.blue),
-                      ),
+                      Icon(Icons.local_drink, size: 40, color: Theme.of(context).colorScheme.primary),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(widget.product['name']?.toString() ?? 'Nama Produk', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                            const SizedBox(height: 4),
-                            Text(FormatCurrency.formatRupiah(widget.product['price']), style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w600, fontSize: 16)),
-                            const SizedBox(height: 8),
-                            Text(widget.product['description']?.toString() ?? 'Tidak ada deskripsi untuk produk ini.', style: TextStyle(color: Colors.grey.shade600, fontSize: 13), maxLines: 3, overflow: TextOverflow.ellipsis),
+                            Text(widget.product['name']?.toString() ?? 'Nama Produk', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text(_formatPrice(widget.product['price']), style: TextStyle(color: Theme.of(context).colorScheme.primary)),
                           ],
                         ),
                       ),
@@ -225,11 +228,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const Text('Metode Pembayaran', style: TextStyle(fontWeight: FontWeight.bold)),
               ListTile(
                 leading: Icon(_paymentMethod == 'transfer' ? Icons.radio_button_checked : Icons.radio_button_off, color: Colors.blue),
-                title: const Text('Transfer Bank (Upload Bukti)'),
+                title: const Text('Transfer Bank / E-Wallet'),
                 onTap: () => setState(() => _paymentMethod = 'transfer'),
               ),
               
-              // Info Rekening Bank
+              // --- DROPDOWN BANK & E-WALLET ---
               if (_paymentMethod == 'transfer')
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -239,13 +242,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Transfer ke rekening berikut:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
-                      SizedBox(height: 8),
-                      Text('Bank BCA: 123-456-7890', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-                      Text('a.n Nana Slush UMKM', style: TextStyle(fontSize: 14)),
+                      const Text('Pilih Bank / E-Wallet:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedChannel,
+                        decoration: const InputDecoration(
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          border: OutlineInputBorder(),
+                        ),
+                        items: _paymentChannels.map((channel) {
+                          return DropdownMenuItem(value: channel, child: Text(channel));
+                        }).toList(),
+                        onChanged: (val) {
+                          setState(() => _selectedChannel = val!);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Text('Silakan transfer ke $(_selectedChannel):', style: const TextStyle(fontSize: 13)),
+                      const SizedBox(height: 4),
+                      const Text('Nomor Tujuan: 0812-3456-7890', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                      const Text('a.n Nana Slush UMKM', style: TextStyle(fontSize: 14)),
                     ],
                   ),
                 ),
@@ -315,7 +336,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Subtotal:', style: TextStyle(fontSize: 14)),
-                  Text(FormatCurrency.formatRupiah(basePrice), style: const TextStyle(fontSize: 14)),
+                  Text(_formatPrice(basePrice), style: const TextStyle(fontSize: 14)),
                 ],
               ),
               if (_discountPercent > 0) ...[
@@ -324,7 +345,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Diskon ($_discountPercent%):', style: const TextStyle(fontSize: 14, color: Colors.green)),
-                    Text('- ${FormatCurrency.formatRupiah(discountAmount)}', style: const TextStyle(fontSize: 14, color: Colors.green)),
+                    Text('- ${_formatPrice(discountAmount)}', style: const TextStyle(fontSize: 14, color: Colors.green)),
                   ],
                 ),
               ],
@@ -333,7 +354,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Total Harga:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  Text(FormatCurrency.formatRupiah(finalPrice), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
+                  Text(_formatPrice(finalPrice), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
                 ],
               ),
               const SizedBox(height: 32),

@@ -9,6 +9,7 @@ import { formatZodError } from '../utils/validation';
 const updateProfileSchema = z.object({
   name: z.string().min(3, 'Nama minimal 3 karakter'),
   password: z.string().min(6, 'Password minimal 6 karakter').optional().or(z.literal('')),
+  address: z.string().optional(),
 });
 
 export const updateProfile = async (req: Request, res: Response): Promise<void> => {
@@ -16,9 +17,11 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
     const validatedData = updateProfileSchema.parse(req.body);
     const userId = req.user!.id;
 
-    const updateData: any = { name: validatedData.name };
+    const updateData: any = { 
+      name: validatedData.name,
+      address: validatedData.address 
+    };
 
-    // Jika user mengisi password baru, lakukan hash
     if (validatedData.password && validatedData.password !== '') {
       updateData.password = await bcrypt.hash(validatedData.password, 10);
     }

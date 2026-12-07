@@ -7,6 +7,7 @@ export const users = mysqlTable('users', {
   email: varchar('email', { length: 100 }).notNull().unique(),
   password: varchar('password', { length: 255 }).notNull(),
   role: mysqlEnum('role', ['admin', 'customer']).default('customer').notNull(),
+  address: text('address'), // <-- TAMBAHKAN BARIS INI
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

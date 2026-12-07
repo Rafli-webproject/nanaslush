@@ -40,13 +40,14 @@ class ApiService {
   }
 
   // USER
-  Future<Response> updateProfile({required String name, String? password}) async {
+    Future<Response> updateProfile({required String name, String? password, String? address}) async {
     return await _dio.put('/users/profile', data: {
       'name': name,
       if (password != null && password.isNotEmpty) 'password': password,
+      if (address != null && address.isNotEmpty) 'address': address,
     });
   }
-
+  
   // PRODUCTS
   Future<Response> getProducts() async => await _dio.get('/products');
   Future<Response> createProduct({required String name, required String description, required String price, required String stock, required String imagePath}) async {

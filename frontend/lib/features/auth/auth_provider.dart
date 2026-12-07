@@ -7,24 +7,25 @@ class AuthProvider with ChangeNotifier {
   String? _token;
   String? _role;
   String? _userName;
+  String? _address; // <-- VARIABEL BARU
 
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _token != null;
   String? get role => _role;
   String? get userName => _userName;
+  String? get address => _address; // <-- GETTER
 
   final ApiService _apiService = ApiService();
 
-  // Memuat token saat aplikasi pertama kali dibuka
   Future<void> loadToken() async {
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString('token');
     _role = prefs.getString('role');
     _userName = prefs.getString('userName');
+    _address = prefs.getString('address'); // <-- LOAD ALAMAT
     notifyListeners();
   }
 
-  // Proses Login
   Future<String?> login(String email, String password) async {
     _isLoading = true;
     notifyListeners();
@@ -36,11 +37,13 @@ class AuthProvider with ChangeNotifier {
       _token = data['token'];
       _role = data['user']['role'];
       _userName = data['user']['name'];
+      _address = data['user']['address']; // <-- SIMPAN ALAMAT DARI API (Pastikan API login mengirim address)
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('token', _token!);
       await prefs.setString('role', _role!);
       await prefs.setString('userName', _userName!);
+      if (_address != null) await prefs.setString('address', _address!);
 
       _isLoading = false;
       notifyListeners(); 
@@ -53,11 +56,9 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // Proses Register
   Future<String?> register(String name, String email, String password, String role) async {
     _isLoading = true;
     notifyListeners();
-
     try {
       await _apiService.register(name, email, password, role);
       _isLoading = false;
@@ -71,21 +72,28 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // Proses Update Nama (Dipanggil dari Halaman Profil)
   Future<void> updateUserData(String newName) async {
     _userName = newName;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('userName', newName);
     notifyListeners();
   }
+
+  // FUNGSI BARU UNTUK UPDATE ALAMAT
+  Future<void> updateUserAddress(String newAddress) async {
+    _address = newAddress;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('address', newAddress);
+    notifyListeners();
+  }
   
-  // Proses Logout
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     _token = null;
     _role = null;
     _userName = null;
+    _address = null;
     notifyListeners();
   }
 }
