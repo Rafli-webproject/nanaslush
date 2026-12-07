@@ -3,6 +3,7 @@ import '../../services/api_service.dart';
 import 'checkout_screen.dart'; 
 import 'order_history_screen.dart';
 import 'product_detail_screen.dart'; 
+import 'cart_screen.dart'; // <-- Import Halaman Keranjang
 
 class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
@@ -49,6 +50,24 @@ class _MenuScreenState extends State<MenuScreen> {
     });
   }
 
+  // FUNGSI TAMBAH KE KERANJANG
+  Future<void> _addToCart(int productId) async {
+    try {
+      await _apiService.addToCart(productId, 1);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Berhasil masuk ke keranjang!'), backgroundColor: Colors.green)
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal menambah ke keranjang'), backgroundColor: Colors.red)
+        );
+      }
+    }
+  }
+
   String _formatPrice(dynamic price) {
     final double parsedPrice = double.tryParse(price?.toString() ?? '0') ?? 0.0;
     final String priceStr = parsedPrice.toStringAsFixed(0);
@@ -66,8 +85,19 @@ class _MenuScreenState extends State<MenuScreen> {
       appBar: AppBar(
         title: const Text('Menu Nana Slush'),
         actions: [
+          // Tombol Menuju Halaman Keranjang
+          IconButton(
+            icon: const Icon(Icons.shopping_cart),
+            tooltip: 'Keranjang Belanja',
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen()));
+              _fetchProducts(); // Refresh produk jika stok berubah
+            },
+          ),
+          // Tombol Menuju Riwayat Pesanan
           IconButton(
             icon: const Icon(Icons.history),
+            tooltip: 'Riwayat Pesanan',
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OrderHistoryScreen())),
           ),
         ],
@@ -101,7 +131,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             padding: const EdgeInsets.only(left: 16, right: 16, top: 0, bottom: 120), 
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              childAspectRatio: 0.55, // <-- KUNCI UTAMA: Membuat card lebih tinggi agar tidak overflow
+                              childAspectRatio: 0.55, // Disesuaikan agar tidak overflow
                               crossAxisSpacing: 12,
                               mainAxisSpacing: 12,
                             ),
@@ -120,16 +150,16 @@ class _MenuScreenState extends State<MenuScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      // Gambar produk (mengisi ruang atas)
+                                      // Gambar produk
                                       Expanded(
-                                        flex: 5, // Proporsi gambar
+                                        flex: 5,
                                         child: Stack(
                                           fit: StackFit.expand,
                                           children: [
                                             product['imageUrl'] != null
                                                 ? Image.network(
                                                     product['imageUrl'], 
-                                                    fit: BoxFit.cover, // Gambar akan mengisi kotak dengan rapi
+                                                    fit: BoxFit.cover,
                                                     errorBuilder: (c, e, s) => const Center(child: Icon(Icons.broken_image, color: Colors.grey))
                                                   )
                                                 : const Center(child: Icon(Icons.local_drink, size: 50, color: Colors.grey)),
@@ -146,7 +176,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                       Expanded(
                                         flex: 4,
                                         child: Padding(
-                                          padding: const EdgeInsets.all(8.0), // Padding diperkecil
+                                          padding: const EdgeInsets.all(8.0),
                                           child: Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -169,12 +199,12 @@ class _MenuScreenState extends State<MenuScreen> {
                                                 ],
                                               ),
                                               
-                                              // Tombol
+                                              // Tombol Pesan & Keranjang
                                               Row(
                                                 children: [
                                                   Expanded(
                                                     child: SizedBox(
-                                                      height: 28, // Tinggi tombol diperkecil
+                                                      height: 28,
                                                       child: ElevatedButton(
                                                         onPressed: isOutOfStock ? null : () {
                                                           Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(product: product)));
@@ -192,9 +222,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                                     height: 28,
                                                     width: 28,
                                                     child: ElevatedButton(
-                                                      onPressed: isOutOfStock ? null : () {
-                                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fitur Keranjang segera hadir!')));
-                                                      },
+                                                      onPressed: isOutOfStock ? null : () => _addToCart(product['id']), // <-- PANGGIL FUNGSI KERANJANG
                                                       style: ElevatedButton.styleFrom(
                                                         padding: EdgeInsets.zero, 
                                                         backgroundColor: Colors.orange,

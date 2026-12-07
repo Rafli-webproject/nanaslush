@@ -7,6 +7,7 @@ import orderRoutes from './routes/orderRoutes';
 import voucherRoutes from './routes/voucherRoutes';
 import statsRoutes from './routes/statsRoutes';
 import userRoutes from './routes/userRoutes';
+import cartRoutes from './routes/cartRoutes';
 
 dotenv.config();
 
@@ -25,6 +26,9 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/vouchers', voucherRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/users', userRoutes);
+// ... di bawah app.use('/api/orders', ...)
+app.use('/api/cart', cartRoutes);
+
 
 app.get('/', (req, res) => {
   res.status(200).json({ message: 'API Nana Slush Berjalan' });

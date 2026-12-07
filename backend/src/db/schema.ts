@@ -67,3 +67,11 @@ export const ordersRelations = relations(orders, ({ one }) => ({
   customer: one(users, { fields: [orders.userId], references: [users.id] }),
   product: one(products, { fields: [orders.productId], references: [products.id] }),
 }));
+
+export const cartItems = mysqlTable('cart_items', {
+  id: int('id').autoincrement().primaryKey(),
+  userId: int('user_id').references(() => users.id).notNull(),
+  productId: int('product_id').references(() => products.id).notNull(),
+  quantity: int('quantity').default(1).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

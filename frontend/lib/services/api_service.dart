@@ -3,13 +3,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class ApiService {
+  // IP Wi-Fi rumah Anda (192.168.1.2) untuk HP Fisik
   static const String _phoneIp = '192.168.1.2'; 
 
   static String get baseUrl {
     if (kIsWeb) {
-      return 'http://localhost:3000/api'; 
+      return 'http://localhost:3000/api'; // Untuk Web Chrome
     } else {
-      return 'http://$_phoneIp:3000/api'; 
+      return 'http://$_phoneIp:3000/api'; // Untuk HP Fisik
     }
   }
   
@@ -28,7 +29,9 @@ class ApiService {
     ));
   }
 
-  // AUTH
+  // ==========================================
+  // --- FITUR AUTHENTICATION ---
+  // ==========================================
   Future<Response> register(String name, String email, String password, String role) async {
     return await _dio.post('/auth/register', data: {'name': name, 'email': email, 'password': password, 'role': role});
   }
@@ -36,7 +39,9 @@ class ApiService {
     return await _dio.post('/auth/login', data: {'email': email, 'password': password});
   }
 
-  // USER
+  // ==========================================
+  // --- FITUR USER / PROFIL ---
+  // ==========================================
   Future<Response> updateProfile({required String name, String? password, String? address}) async {
     return await _dio.put('/users/profile', data: {
       'name': name,
@@ -45,7 +50,9 @@ class ApiService {
     });
   }
 
-  // PRODUCTS
+  // ==========================================
+  // --- FITUR PRODUK (PUBLIC & ADMIN) ---
+  // ==========================================
   Future<Response> getProducts() async => await _dio.get('/products');
   Future<Response> getRecommendations() async => await _dio.get('/products/recommendations');
   
@@ -67,7 +74,24 @@ class ApiService {
   
   Future<Response> deleteProduct(int id) async => await _dio.delete('/products/$id');
 
-  // ORDERS
+  // ==========================================
+  // --- FITUR KERANJANG (CART) ---
+  // ==========================================
+  Future<Response> addToCart(int productId, int quantity) async {
+    return await _dio.post('/cart', data: {'productId': productId, 'quantity': quantity});
+  }
+  
+  Future<Response> getCart() async {
+    return await _dio.get('/cart');
+  }
+  
+  Future<Response> removeFromCart(int id) async {
+    return await _dio.delete('/cart/$id');
+  }
+
+  // ==========================================
+  // --- FITUR PESANAN (ORDER) ---
+  // ==========================================
   Future<Response> createOrder({
     required int productId, required int quantity, required String notes, required String paymentProofPath,
     required String deliveryMethod, required String paymentMethod, required String customerPhone,
@@ -87,7 +111,9 @@ class ApiService {
   Future<Response> getOrders() async => await _dio.get('/orders');
   Future<Response> updateOrderStatus(int id, String status) async => await _dio.put('/orders/$id/status', data: {'status': status});
 
-  // VOUCHER & STATS
+  // ==========================================
+  // --- FITUR VOUCHER & STATISTIK ---
+  // ==========================================
   Future<Response> checkVoucher(String code) async => await _dio.get('/vouchers/$code');
   Future<Response> getAdminStats() async => await _dio.get('/stats');
 }

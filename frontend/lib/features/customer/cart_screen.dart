@@ -1,119 +1,104 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
-import 'cart_provider.dart';
+import '../../services/api_service.dart';
+import 'checkout_screen.dart';
 
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  final ApiService _apiService = ApiService();
+  bool _isLoading = true;
+  List<dynamic> _cartItems = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchCart();
+  }
+
+  Future<void> _fetchCart() async {
+    setState(() => _isLoading = true);
+    try {
+      final res = await _apiService.getCart();
+      setState(() {
+        _cartItems = res.data['data'];
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() => _isLoading = false);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memuat keranjang'), backgroundColor: Colors.red));
+    }
+  }
+
+  Future<void> _removeItem(int id) async {
+    try {
+      await _apiService.removeFromCart(id);
+      _fetchCart(); // Refresh
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menghapus item'), backgroundColor: Colors.red));
+    }
+  }
 
   String _formatPrice(dynamic price) {
     final double parsedPrice = double.tryParse(price?.toString() ?? '0') ?? 0.0;
-    return NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(parsedPrice);
+    return 'Rp ${parsedPrice.toStringAsFixed(0)}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final cartProvider = context.watch<CartProvider>();
-    final cartItems = cartProvider.cartItems.values.toList();
-
     return Scaffold(
       appBar: AppBar(title: const Text('Keranjang Belanja')),
-      body: cartItems.isEmpty
-          ? const Center(child: Text('Keranjang Anda masih kosong.'))
-          : Column(
-              children: [
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: cartItems.length,
-                    itemBuilder: (context, index) {
-                      final item = cartItems[index];
-                      final id = item['id'].toString();
-
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: Row(
-                            children: [
-                              // Gambar
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: item['imageUrl'] != null
-                                    ? Image.network(item['imageUrl'], width: 70, height: 70, fit: BoxFit.cover)
-                                    : const Icon(Icons.local_drink, size: 70),
-                              ),
-                              const SizedBox(width: 16),
-                              
-                              // Info & Harga
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                    Text(_formatPrice(item['price']), style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-                                  ],
-                                ),
-                              ),
-                              
-                              // Tombol + / - 
-                              Row(
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
-                                    onPressed: () => cartProvider.decreaseQuantity(id),
-                                  ),
-                                  Text('${item['quantity']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                  IconButton(
-                                    icon: const Icon(Icons.add_circle_outline, color: Colors.green),
-                                    onPressed: () => cartProvider.addToCart(item),
-                                  ),
-                                ],
-                              )
-                            ],
-                          ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _cartItems.isEmpty
+              ? const Center(child: Text('Keranjang Anda masih kosong.'))
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _cartItems.length,
+                  itemBuilder: (context, index) {
+                    final item = _cartItems[index];
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: ListTile(
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: item['imageUrl'] != null
+                              ? Image.network(item['imageUrl'], width: 50, height: 50, fit: BoxFit.cover)
+                              : const Icon(Icons.local_drink, size: 50),
                         ),
-                      );
-                    },
-                  ),
-                ),
-                
-                // Total & Tombol Checkout
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Total:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                          Text(_formatPrice(cartProvider.totalPrice), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
-                        ],
+                        title: Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text('${_formatPrice(item['price'])} x ${item['quantity']}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () => _removeItem(item['id']),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.shopping_cart_checkout, color: Colors.blue),
+                              onPressed: () {
+                                // Karena form Checkout kita menghandle 1 produk,
+                                // kita lempar produk ini ke CheckoutScreen
+                                final productMap = {
+                                  'id': item['productId'],
+                                  'name': item['name'],
+                                  'price': item['price'],
+                                  'imageUrl': item['imageUrl'],
+                                };
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(product: productMap)));
+                              },
+                            )
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            // FITUR CHECKOUT KERANJANG
-                            // Karena Backend kita saat ini memproses 1 pesanan per request, 
-                            // untuk sementara kita tampilkan pesan simulasi.
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Checkout multi-item akan diarahkan ke halaman pembayaran.'), backgroundColor: Colors.blue)
-                            );
-                          },
-                          child: const Text('Lanjut ke Pembayaran'),
-                        ),
-                      )
-                    ],
-                  ),
-                )
-              ],
-            ),
+                    );
+                  },
+                ),
     );
   }
 }
