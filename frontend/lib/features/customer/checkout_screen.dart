@@ -155,20 +155,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Info Produk
+              // --- INFO PRODUK (DIPERBARUI DENGAN GAMBAR ASLI) ---
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Row(
                     children: [
-                      Icon(Icons.local_drink, size: 40, color: Theme.of(context).colorScheme.primary),
+                      // Gambar Produk
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: widget.product['imageUrl'] != null
+                            ? Image.network(
+                                widget.product['imageUrl'],
+                                width: 60,
+                                height: 60,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) => 
+                                    const Icon(Icons.local_drink, size: 60, color: Colors.blue),
+                              )
+                            : const Icon(Icons.local_drink, size: 60, color: Colors.blue),
+                      ),
                       const SizedBox(width: 16),
+                      
+                      // Detail Teks
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(widget.product['name']?.toString() ?? 'Nama Produk', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                            Text(_formatPrice(widget.product['price']), style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                            Text(
+                              widget.product['name']?.toString() ?? 'Nama Produk', 
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _formatPrice(widget.product['price']), 
+                              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)
+                            ),
                           ],
                         ),
                       ),
@@ -232,7 +254,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 onTap: () => setState(() => _paymentMethod = 'transfer'),
               ),
               
-              // --- DROPDOWN BANK & E-WALLET ---
+              // Dropdown Bank & E-Wallet
               if (_paymentMethod == 'transfer')
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -263,10 +285,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      
-                      // PERBAIKAN ERROR: Menggunakan ${_selectedChannel}
                       Text('Silakan transfer ke $_selectedChannel:', style: const TextStyle(fontSize: 13)),
-                      
                       const SizedBox(height: 4),
                       const Text('Nomor Tujuan: 0812-3456-7890', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                       const Text('a.n Nana Slush UMKM', style: TextStyle(fontSize: 14)),
