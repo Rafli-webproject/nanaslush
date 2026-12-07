@@ -248,7 +248,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       const Text('Pilih Bank / E-Wallet:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
-                        initialValue: _selectedChannel,
+                        value: _selectedChannel,
                         decoration: const InputDecoration(
                           filled: true,
                           fillColor: Colors.white,
@@ -263,7 +263,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      Text('Silakan transfer ke $(_selectedChannel):', style: const TextStyle(fontSize: 13)),
+                      
+                      // PERBAIKAN ERROR: Menggunakan ${_selectedChannel}
+                      Text('Silakan transfer ke $_selectedChannel:', style: const TextStyle(fontSize: 13)),
+                      
                       const SizedBox(height: 4),
                       const Text('Nomor Tujuan: 0812-3456-7890', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                       const Text('a.n Nana Slush UMKM', style: TextStyle(fontSize: 14)),
