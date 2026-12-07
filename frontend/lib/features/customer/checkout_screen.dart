@@ -248,7 +248,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       const Text('Pilih Bank / E-Wallet:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
-                        value: _selectedChannel,
+                        initialValue: _selectedChannel,
                         decoration: const InputDecoration(
                           filled: true,
                           fillColor: Colors.white,
