@@ -79,7 +79,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
-  // FORMAT HARGA MANUAL (Anti-Crash)
   String _formatPrice(dynamic price) {
     final double parsedPrice = double.tryParse(price.toString()) ?? 0.0;
     final String priceStr = parsedPrice.toStringAsFixed(0);
@@ -231,9 +230,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
+  // PERBAIKAN ADA DI FUNGSI INI: MENGGUNAKAN EXPANDED DAN ELLIPSIS
   Widget _buildStatCard(String title, String value, Color color, IconData icon) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12), // Padding sedikit dikurangi agar lebih lega
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -247,12 +247,22 @@ class _AdminDashboardState extends State<AdminDashboard> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, color: color, size: 24),
-              Text(title, style: TextStyle(color: Colors.grey.shade600, fontSize: 11, fontWeight: FontWeight.bold)),
+              Icon(icon, color: color, size: 20), // Icon sedikit diperkecil
+              const SizedBox(width: 4),
+              // EXPANDED DAN ELLIPSIS AGAR TEKS TIDAK OVERFLOW
+              Expanded(
+                child: Text(
+                  title, 
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 11, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.end, // Rata kanan
+                  maxLines: 1, // Maksimal 1 baris
+                  overflow: TextOverflow.ellipsis, // Jika panjang, jadi "..."
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(value, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 8),
+          Text(value, style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
     );
