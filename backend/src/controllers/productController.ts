@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { db } from '../db';
-import { products } from '../db/schema';
-import { eq } from 'drizzle-orm';
+import { products, orders } from '../db/schema';
+import { eq, desc, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { uploadToCloudinary } from '../utils/uploadImage';
 import { formatZodError } from '../utils/validation';
@@ -13,7 +13,6 @@ const productSchema = z.object({
   stock: z.string().regex(/^\d+$/, 'Stok harus berupa angka'),
 });
 
-// 1. CREATE (Admin)
 export const createProduct = async (req: Request, res: Response): Promise<void> => {
   try {
     const validatedData = productSchema.parse(req.body);
@@ -43,7 +42,6 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
   }
 };
 
-// 2. READ ALL (Public/Customer/Admin)
 export const getAllProducts = async (req: Request, res: Response): Promise<void> => {
   try {
     const allProducts = await db.select().from(products);
@@ -53,7 +51,6 @@ export const getAllProducts = async (req: Request, res: Response): Promise<void>
   }
 };
 
-// 3. READ BY ID
 export const getProductById = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = parseInt(req.params.id as string);
@@ -69,7 +66,6 @@ export const getProductById = async (req: Request, res: Response): Promise<void>
   }
 };
 
-// 4. UPDATE (Admin)
 export const updateProduct = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = parseInt(req.params.id as string);
@@ -86,7 +82,7 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
       description: validatedData.description,
       price: validatedData.price,
       stock: parseInt(validatedData.stock),
-      ...(imageUrl && { imageUrl }), // Hanya update gambar jika ada file baru
+      ...(imageUrl && { imageUrl }), 
     }).where(eq(products.id, id));
 
     res.status(200).json({ success: true, message: 'Produk berhasil diperbarui' });
@@ -99,12 +95,40 @@ export const updateProduct = async (req: Request, res: Response): Promise<void> 
   }
 };
 
-// 5. DELETE (Admin)
 export const deleteProduct = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = parseInt(req.params.id as string);
+    
     await db.delete(products).where(eq(products.id, id));
     res.status(200).json({ success: true, message: 'Produk berhasil dihapus' });
+  } catch (error: any) {
+    if (error.code === 'ER_ROW_IS_REFERENCED_2' || error.message.includes('foreign key constraint fails')) {
+      res.status(400).json({ success: false, message: 'Produk tidak bisa dihapus karena sudah ada dalam riwayat pesanan Customer.' });
+      return;
+    }
+    res.status(500).json({ success: false, message: 'Terjadi kesalahan pada server', error: error.message });
+  }
+};
+
+// Endpoint Rekomendasi Terlaris (Berbasis SQL Aggregation)
+export const getRecommendations = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const topProducts = await db.select({
+      id: products.id,
+      name: products.name,
+      description: products.description,
+      price: products.price,
+      imageUrl: products.imageUrl,
+      stock: products.stock,
+      totalSold: sql<number>`COALESCE(SUM(${orders.quantity}), 0)`.as('total_sold')
+    })
+    .from(products)
+    .leftJoin(orders, eq(products.id, orders.productId))
+    .groupBy(products.id)
+    .orderBy(desc(sql`total_sold`))
+    .limit(3);
+
+    res.status(200).json({ success: true, message: 'Rekomendasi berhasil diambil', data: topProducts });
   } catch (error: any) {
     res.status(500).json({ success: false, message: 'Terjadi kesalahan pada server', error: error.message });
   }

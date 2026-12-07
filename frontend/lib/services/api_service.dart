@@ -3,15 +3,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class ApiService {
-  // --- KONFIGURASI IP ---
-  // IP Wi-Fi rumah Anda (192.168.1.2) untuk HP Fisik & Web
   static const String _phoneIp = '192.168.1.2'; 
 
   static String get baseUrl {
     if (kIsWeb) {
-      return 'http://localhost:3000/api'; // Untuk Web Chrome
+      return 'http://localhost:3000/api'; 
     } else {
-      // Untuk HP Fisik (pastikan 1 Wi-Fi dengan laptop)
       return 'http://$_phoneIp:3000/api'; 
     }
   }
@@ -40,16 +37,18 @@ class ApiService {
   }
 
   // USER
-    Future<Response> updateProfile({required String name, String? password, String? address}) async {
+  Future<Response> updateProfile({required String name, String? password, String? address}) async {
     return await _dio.put('/users/profile', data: {
       'name': name,
       if (password != null && password.isNotEmpty) 'password': password,
       if (address != null && address.isNotEmpty) 'address': address,
     });
   }
-  
+
   // PRODUCTS
   Future<Response> getProducts() async => await _dio.get('/products');
+  Future<Response> getRecommendations() async => await _dio.get('/products/recommendations');
+  
   Future<Response> createProduct({required String name, required String description, required String price, required String stock, required String imagePath}) async {
     FormData formData = FormData.fromMap({
       'name': name, 'description': description, 'price': price, 'stock': stock,
@@ -57,6 +56,7 @@ class ApiService {
     });
     return await _dio.post('/products', data: formData);
   }
+  
   Future<Response> updateProduct({required int id, required String name, required String description, required String price, required String stock, String? imagePath}) async {
     FormData formData = FormData.fromMap({
       'name': name, 'description': description, 'price': price, 'stock': stock,
@@ -64,6 +64,7 @@ class ApiService {
     });
     return await _dio.put('/products/$id', data: formData);
   }
+  
   Future<Response> deleteProduct(int id) async => await _dio.delete('/products/$id');
 
   // ORDERS
@@ -82,6 +83,7 @@ class ApiService {
     });
     return await _dio.post('/orders', data: formData);
   }
+  
   Future<Response> getOrders() async => await _dio.get('/orders');
   Future<Response> updateOrderStatus(int id, String status) async => await _dio.put('/orders/$id/status', data: {'status': status});
 
